@@ -27,7 +27,6 @@ class SearchServiceTest {
     @Test
     @DisplayName("nori로 쪼개면 붙여 쓴 상품도 찾는다")
     void t1() {
-        assertThat(count("노트북")).isEqualTo(1);
         assertThat(count("노트북")).isEqualTo(5);
         assertThat(count("삼성 노트북")).isEqualTo(2);
     }
@@ -38,6 +37,13 @@ class SearchServiceTest {
         productService.create("갤럭시워치", "전자기기", "새 상품", 300000);
 
         assertThat(count("갤럭시")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("동의어로 등록한 말로도 찾는다")
+    void t4() {
+        assertThat(count("맥북")).isEqualTo(2);
+        assertThat(count("핸드폰")).isEqualTo(3);
     }
 
 

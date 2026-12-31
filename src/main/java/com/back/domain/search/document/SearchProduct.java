@@ -19,7 +19,7 @@ import org.springframework.data.elasticsearch.annotations.Setting;
 public class SearchProduct {
     @Id
     private String id;
-    @Field(type = FieldType.Text, analyzer = "korean_index_analyzer")
+    @Field(type = FieldType.Text, analyzer = "korean_index_analyzer", searchAnalyzer = "korean_search_analyzer")
     private String name;
     @Field(type = FieldType.Keyword)
     private String category;
