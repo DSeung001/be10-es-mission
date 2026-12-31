@@ -23,4 +23,16 @@ public interface SearchProductRepository extends ElasticsearchRepository<SearchP
             }
             """)
     Page<SearchProduct> findByNameFuzzy(String keyword, Pageable pageable);
+
+    @Query("""
+            {
+              "match": {
+                "jamoName": {
+                  "query": "?0",
+                  "fuzziness": "AUTO"
+                }
+              }
+            }
+            """)
+    Page<SearchProduct> findByJamoNameFuzzy(String keyword, Pageable pageable);
 }

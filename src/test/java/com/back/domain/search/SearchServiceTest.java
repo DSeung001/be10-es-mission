@@ -1,6 +1,7 @@
 package com.back.domain.search;
 
 import com.back.domain.product.service.ProductService;
+import com.back.domain.search.document.SearchProduct;
 import com.back.domain.search.service.SearchService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,6 @@ class SearchServiceTest {
     @DisplayName("하나도 없으면 오타를 봐준다")
     void t5() {
         assertThat(count("놑트북")).isEqualTo(4);
-        assertThat(count("키볻드")).isEqualTo(0);
     }
 
     @Test
@@ -71,6 +71,17 @@ class SearchServiceTest {
 
         productService.delete(id);
         assertThat(count("projector")).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("짧게 쪼개지는 오타는 자음과 모음으로 풀어서 찾는다")
+    void t8() {
+        assertThat(searchService.search("키볻드", null, PageRequest.of(0, 10)).getContent())
+                .extracting(SearchProduct::getName)
+                .containsExactlyInAnyOrder("키보드 기계식", "무선 키보드");
+        assertThat(count("노트북")).isEqualTo(5);
+        assertThat(count("놑트북")).isEqualTo(4);
+        assertThat(count("맥북")).isEqualTo(2);
     }
 
     private long count(String keyword) {

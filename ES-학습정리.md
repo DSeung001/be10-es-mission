@@ -50,6 +50,16 @@ ProductService.create()  (@Transactional)
 SearchEventListener.handle()  → ES에 저장
 ```
 
+수정과 삭제도 같은 방식이다.
+
+| 동작 | 이벤트 | ES |
+|---|---|---|
+| 등록 | `ProductCreatedEvent(product)` | `save()` |
+| 이름 수정 | `ProductUpdatedEvent(product)` | `save()`: 같은 ID라 덮어쓴다 |
+| 삭제 | `ProductDeletedEvent(productId)` | `deleteById()`: ID만 있으면 된다 |
+
+- 리스너 메서드 이름이 모두 `handle`이어도 된다. **파라미터 타입**으로 받을 이벤트가 정해진다.
+- 수정은 `save()`를 부르지 않아도 커밋할 때 UPDATE가 나간다(변경 감지). 이것도 `@Transactional`이 있어야 한다.
 - `@TransactionalEventListener`는 기본적으로 **커밋된 뒤** 실행된다. 롤백되면 실행되지 않아 ES에만 남는 상품이 생기지 않는다.
 - 트랜잭션이 없으면 이벤트가 조용히 무시되므로 `create()`에 `@Transactional`이 필요하다.
 - ES 저장이 실패해도 상품 등록은 성공한다. 그 상품은 다음 동기화까지 검색되지 않는다.
@@ -77,10 +87,26 @@ SearchEventListener.handle()  → ES에 저장
 | 검색어 | 쪼개진 모습 | 결과 |
 |---|---|---|
 | 놑트북 | 놑트북 | 4건 (`노트북`과 한 글자 차이) |
-| 키볻드 | 키, 볻드 | 0건 (너무 짧아 오타를 허용하지 않음) |
+| 키볻드 | 키, 볻드 | 0건 (너무 짧아 오타를 허용하지 않음) → 자모로 풀어서 해결 |
 | 노드북 | 노드, 북 | 5건 (오타 보정이 아니라 `북`이 일치) |
 
 지금은 카테고리를 함께 지정하면 오타 보정이 되지 않는다.
+
+### 자모로 풀어서 찾기
+
+짧은 단어도 자음과 모음으로 풀면 길어져서 오타가 허용된다.
+
+```
+키보드 → ㅋㅣ ㅂㅗ ㄷㅡ      6개
+키볻드 → ㅋㅣ ㅂㅗㄷ ㄷㅡ    7개  (하나만 다르다)
+```
+
+- `Normalizer.normalize(text, Normalizer.Form.NFD)`로 푼다.
+- 푼 이름을 `jamoName` 필드에 저장한다. **검색어도 똑같이 풀어야** 만난다.
+- 검색은 0건일 때만 다음 단계로 넘어간다: `name` 검색 → `name` fuzzy → `jamoName` fuzzy
+- 결과: `키볻드` → `키보드 기계식`, `무선 키보드` 2건
+- 6글자 이상은 오타를 2개까지 봐주므로 엉뚱한 결과가 섞일 수 있다. 그래서 마지막에만 쓴다.
+- 한계: `jamoName`은 `standard`라 띄어쓰기 기준으로 쪼개진다. `노트븍`으로 `삼성 노트북 펜`은 찾지만 `삼성전자노트북`은 못 찾는다. 찾으려면 nori로 먼저 쪼갠 뒤 자모로 풀어야 한다.
 
 ## 6. 자동완성 (edge_ngram)
 
@@ -104,7 +130,11 @@ SearchEventListener.handle()  → ES에 저장
 
 `findBy + 필드명`은 JPA만의 기능이 아니라 **Spring Data 공통 규칙**이다. `JpaRepository`면 SQL이, `ElasticsearchRepository`면 ES 쿼리가 만들어진다.
 
-## 8. 겪은 에러
+## 8. `SearchProduct` 생성자 순서
+
+`@AllArgsConstructor`는 **필드를 선언한 순서대로** 생성자를 만든다. 필드가 모두 `String`이라 순서가 어긋나도 컴파일 에러가 나지 않으니, 필드 순서를 바꿀 때 `from()`도 함께 확인한다. `@Builder`를 쓰면 이름으로 넣으므로 이 문제가 없다.
+
+## 9. 겪은 에러
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
@@ -114,7 +144,7 @@ SearchEventListener.handle()  → ES에 저장
 
 `Failed to load ApplicationContext`는 앱이 뜨지 못했다는 결과일 뿐이다. **마지막 `Caused by:`** 를 봐야 진짜 원인이 나온다.
 
-## 9. 실행과 확인
+## 10. 실행과 확인
 
 ```powershell
 docker compose up -d      # Elasticsearch 먼저
@@ -132,11 +162,13 @@ docker compose up -d      # Elasticsearch 먼저
 | http://localhost:9200/products/_termvectors/2?fields=name,autoName&term_statistics=true&pretty | 2번 문서에 저장된 term |
 | http://localhost:9200/_cat/segments/products?v | Lucene 세그먼트 |
 
-## 10. 더 해볼 것
+## 11. 더 해볼 것
 
 - [ ] 자동완성에도 0건일 때 fuzzy 적용
 - [ ] 카테고리를 지정했을 때도 오타 보정
-- [ ] 상품 수정·삭제 이벤트 연동
+- [x] 상품 수정·삭제 이벤트 연동
+- [x] `키볻드`로 `키보드` 찾기 (자모 분해)
+- [ ] 붙여 쓴 상품도 자모 오타로 찾기 (nori로 쪼갠 뒤 자모로 풀기)
 - [ ] 자동완성 요청 디바운스
 - [ ] `autoName` 대신 `@MultiField` 사용
 - [ ] 테스트용 인덱스 분리 (지금은 테스트가 실제 `products` 인덱스를 지우고 다시 만든다)

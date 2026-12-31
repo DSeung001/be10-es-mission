@@ -49,7 +49,12 @@ public class SearchService {
 
         if (result.getTotalElements() == 0) {
             // Fuzzy: 흐린
-            return searchProductRepository.findByNameFuzzy(keyword, pageable);
+            result = searchProductRepository.findByNameFuzzy(keyword, pageable);
+        }
+
+        if (result.getTotalElements() == 0) {
+            // 그래도 없으면 자음과 모음으로 풀어서 다시 찾는다
+            return searchProductRepository.findByJamoNameFuzzy(SearchProduct.toJamo(keyword), pageable);
         }
 
         return result;
