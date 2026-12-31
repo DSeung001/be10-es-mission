@@ -1,0 +1,11 @@
+name: shop-search
+services:
+  elasticsearch:
+    build: .
+    image: elasticsearch:nori
+    ports:
+      - "127.0.0.1:9200:9200"   # 내 컴퓨터에서만 접속
+    environment:
+      - discovery.type=single-node # 싱글 노드, 이게 없다면 부트스트랩 체크 중 에러
+      - xpack.security.enabled=false   # 연습용. 배포할 때는 끄지 않는다
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m # Elasticsearch가 사용하는 JVM(자바 가상 머신)의 힙(Heap) 메모리 크기를 최소(Xms) 512MB, 최대(Xmx) 512MB로 고정
