@@ -2,6 +2,8 @@ package com.back.domain.product.service;
 
 import com.back.domain.product.entity.Product;
 import com.back.domain.product.event.ProductCreatedEvent;
+import com.back.domain.product.event.ProductDeletedEvent;
+import com.back.domain.product.event.ProductUpdatedEvent;
 import com.back.domain.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,5 +36,21 @@ public class ProductService {
 
     public List<Product> search(String keyword) {
         return productRepository.findByNameContaining(keyword);
+    }
+
+    @Transactional
+    public Product rename(Long id, String name) {
+        Product product = productRepository.findById(id).orElseThrow();
+        product.rename(name); // 변경 감지: 커밋할 때 UPDATE가 나간다
+        eventPublisher.publishEvent(new ProductUpdatedEvent(product));
+
+        return product;
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Product product = productRepository.findById(id).orElseThrow();
+        productRepository.delete(product);
+        eventPublisher.publishEvent(new ProductDeletedEvent(id));
     }
 }

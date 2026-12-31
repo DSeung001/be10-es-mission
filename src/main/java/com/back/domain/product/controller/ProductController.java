@@ -40,4 +40,17 @@ public class ProductController {
     public List<Product> search(@RequestParam @NotBlank String keyword) {
         return productService.search(keyword);
     }
+
+    record RenameProductRequest(@NotBlank String name) {
+    }
+
+    @PatchMapping("/{id}")
+    public Product rename(@PathVariable Long id, @RequestBody @Valid RenameProductRequest request) {
+        return productService.rename(id, request.name());
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Long id) {
+        productService.delete(id);
+    }
 }

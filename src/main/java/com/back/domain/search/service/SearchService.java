@@ -67,4 +67,8 @@ public class SearchService {
     public void save(Product product) {
         searchProductRepository.save(SearchProduct.from(product));
     }
+
+    public void delete(Long productId) {
+        searchProductRepository.deleteById(String.valueOf(productId));
+    }
 }

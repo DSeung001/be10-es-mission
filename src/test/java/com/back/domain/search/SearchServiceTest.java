@@ -59,6 +59,20 @@ class SearchServiceTest {
         assertThat(searchService.autoComplete("노트")).containsExactlyInAnyOrder("노트북파우치", "노트 북커버", "삼성 노트북 펜");
     }
 
+    @Test
+    @DisplayName("이름을 고치거나 지우면 검색에도 반영된다")
+    void t7() {
+        Long id = productService.create("kindle", "전자기기", "새 상품", 100000).getId();
+        assertThat(count("kindle")).isEqualTo(1);
+
+        productService.rename(id, "projector");
+        assertThat(count("kindle")).isEqualTo(0);
+        assertThat(count("projector")).isEqualTo(1);
+
+        productService.delete(id);
+        assertThat(count("projector")).isEqualTo(0);
+    }
+
     private long count(String keyword) {
         return searchService.search(keyword, null, PageRequest.of(0, 10)).getTotalElements();
     }

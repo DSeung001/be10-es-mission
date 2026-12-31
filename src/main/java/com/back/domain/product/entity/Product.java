@@ -25,4 +25,8 @@ public class Product {
         this.description = description;
         this.price = price;
     }
+
+    public void rename(String name) {
+        this.name = name;
+    }
 }
