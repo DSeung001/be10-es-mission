@@ -8,16 +8,18 @@ import lombok.Getter;
 import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.annotations.Setting;
 
 // 엘라스틱 서치용
 // Elasticsearch의 특정 인덱스(Index)에 저장될 데이터 모델임을 명시하는 어노테이션
 @Document(indexName = "products")
+@Setting(settingPath = "elasticsearch/products-settings.json")
 @Getter
 @AllArgsConstructor
 public class SearchProduct {
     @Id
     private String id;
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Text, analyzer = "korean_index_analyzer")
     private String name;
     @Field(type = FieldType.Keyword)
     private String category;
