@@ -14,6 +14,14 @@ class SearchServiceTest {
     @Autowired
     private SearchService searchService;
 
+
+    @Test
+    @DisplayName("카테고리로 거르면 진짜 노트북만 남는다")
+    void t2() {
+        assertThat(searchService.search("노트북", "전자기기", PageRequest.of(0, 10)).getTotalElements()).isEqualTo(3);
+        assertThat(searchService.search("노트북", "전자", PageRequest.of(0, 10)).getTotalElements()).isEqualTo(0);
+    }
+
     @Test
     @DisplayName("nori로 쪼개면 붙여 쓴 상품도 찾는다")
     void t1() {
@@ -23,6 +31,6 @@ class SearchServiceTest {
     }
 
     private long count(String keyword) {
-        return searchService.search(keyword, PageRequest.of(0, 10)).getTotalElements();
+        return searchService.search(keyword, null, PageRequest.of(0, 10)).getTotalElements();
     }
 }
