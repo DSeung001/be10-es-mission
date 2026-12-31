@@ -1,0 +1,31 @@
+package com.back.domain.search.document;
+
+import com.back.domain.product.entity.Product;
+import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import org.springframework.data.elasticsearch.annotations.Document;
+import org.springframework.data.elasticsearch.annotations.Field;
+import org.springframework.data.elasticsearch.annotations.FieldType;
+
+// Elasticsearch의 특정 인덱스(Index)에 저장될 데이터 모델임을 명시하는 어노테이션
+@Document(indexName = "products")
+@Getter
+@AllArgsConstructor
+public class SearchProduct {
+    @Id
+    private String id;
+    @Field(type = FieldType.Text)
+    private String name;
+    @Field(type = FieldType.Keyword)
+    private String category;
+
+    public static SearchProduct from(Product product){
+        return new SearchProduct(
+                String.valueOf(product.getId()),
+                product.getName(),
+                product.getCategory()
+        );
+    }
+}
