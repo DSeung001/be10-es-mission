@@ -6,9 +6,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.elasticsearch.repository.ElasticsearchRepository;
 import org.springframework.data.elasticsearch.annotations.Query;
 
+// 엘라스틱서치 리포지터리 상속
 public interface SearchProductRepository extends ElasticsearchRepository<SearchProduct, String> {
     Page<SearchProduct> findByName(String keyword, Pageable pageable);
     Page<SearchProduct> findByNameAndCategory(String keyword, String category, Pageable pageable);
+    Page<SearchProduct> findByAutoName(String keyword, Pageable pageable);
 
     @Query("""
             {

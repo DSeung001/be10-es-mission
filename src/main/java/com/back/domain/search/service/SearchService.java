@@ -6,6 +6,7 @@ import com.back.domain.search.document.SearchProduct;
 import com.back.domain.search.repository.SearchProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ public class SearchService {
     private final SearchProductRepository searchProductRepository;
     private final ElasticsearchOperations elasticsearchOperations;
 
-    public void syncAll(){
+    public void syncAll() {
         // 검색용 사본 지우고 다시 올림
         IndexOperations indexOps = elasticsearchOperations.indexOps(SearchProduct.class);
         indexOps.delete();
@@ -38,7 +39,7 @@ public class SearchService {
         log.debug("검색용 상품 {}건 저장", products.size());
     }
 
-    public Page<SearchProduct> search(String keyword,  String category, Pageable pageable) {
+    public Page<SearchProduct> search(String keyword, String category, Pageable pageable) {
         if (category != null) {
             return searchProductRepository.findByNameAndCategory(keyword, category, pageable);
         }
@@ -46,12 +47,21 @@ public class SearchService {
 
         Page<SearchProduct> result = searchProductRepository.findByName(keyword, pageable);
 
-        if (result.getTotalElements() == 0){
+        if (result.getTotalElements() == 0) {
             // Fuzzy: 흐린
             return searchProductRepository.findByNameFuzzy(keyword, pageable);
         }
 
         return result;
+    }
+
+    public List<String> autoComplete(String keyword) {
+        return searchProductRepository.findByAutoName(
+                        keyword,
+                        PageRequest.of(0, 5)
+                )
+                .map(SearchProduct::getName)
+                .getContent();
     }
 
     public void save(Product product) {
